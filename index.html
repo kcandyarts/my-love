@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="es" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sopa de Letras Romántica</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&amp;family=Quicksand:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    @keyframes float {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-20px) rotate(5deg); }
+    }
+    /* Glow rojo para el corazón */
+    @keyframes pulse-red-glow {
+      0%, 100% { filter: drop-shadow(0 0 10px rgba(220, 38, 38, 0.6)); }
+      50% { filter: drop-shadow(0 0 25px rgba(220, 38, 38, 1)); }
+    }
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 15px rgba(255, 255, 255, 0.4); }
+      50% { box-shadow: 0 0 30px rgba(255, 255, 255, 0.6); }
+    }
+    @keyframes confetti {
+      0% { transform: translateY(-100%) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100%) rotate(720deg); opacity: 0; }
+    }
+    @keyframes heart-beat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+    @keyframes fade-in-up {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes shimmer {
+      0% { background-position: -200% center; }
+      100% { background-position: 200% center; }
+    }
+    .floating-red-heart { 
+      animation: float 3s ease-in-out infinite, pulse-red-glow 2s ease-in-out infinite; 
+    }
+    .pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+    .heart-beat { animation: heart-beat 1s ease-in-out infinite; }
+    .fade-in-up { animation: fade-in-up 0.8s ease-out forwards; }
+    .shimmer-text {
+      background: linear-gradient(90deg, #991b1b, #ef4444, #fca5a5, #ef4444, #991b1b);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 3s linear infinite;
+    }
+    .font-dancing { font-family: 'Dancing Script', cursive; }
+    .font-quicksand { font-family: 'Quicksand', sans-serif; }
+    
+    .cell {
+      transition: all 0.2s ease;
+      user-select: none;
+      background-color: white;
+      color: #7f1d1d; /* Rojo oscuro */
+    }
+    .cell:hover { transform: scale(1.1); z-index: 10; }
+    .cell.selected { 
+      background: #fca5a5; 
+      color: #7f1d1d;
+      transform: scale(1.05);
+    }
+    .cell.found {
+      background: #991b1b; 
+      color: white;
+      transform: scale(1.05);
+    }
+    
+    .confetti-piece {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      animation: confetti 3s ease-out forwards;
+    }
+    .bg-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.2);
+      pointer-events: none;
+      z-index: 5;
+    }
+    .app-bg-wrapper {
+      position: relative;
+      background-image: url('https://i.pinimg.com/1200x/80/75/c8/8075c8e73b68f76fc7ae174cd476b7e1.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+    }
+  </style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full font-quicksand">
+  <div id="app-wrapper" class="h-full w-full overflow-auto app-bg-wrapper">
+   <div class="bg-overlay"></div>
+   
+   <div id="puzzle-page" class="min-h-full flex flex-col items-center justify-center p-4 py-8 relative z-10">
+    <div class="text-center mb-6 fade-in-up">
+     <div class="text-6xl mb-4 floating-red-heart">
+      ❤️
+     </div>
+     <h1 class="text-3xl md:text-4xl font-dancing text-white drop-shadow-lg mb-2">Sopa de Letras uwu</h1>
+     <p class="text-white text-sm md:text-base font-semibold drop-shadow-md">Mi amor encuentra las palabras para ver tu sorpresa.</p>
+    </div>
+
+    <div class="bg-white rounded-2xl p-3 md:p-5 shadow-2xl pulse-glow mb-6 border-4 border-red-900/10">
+     <div id="word-grid" class="grid gap-1"></div>
+    </div>
+
+    <div class="flex flex-wrap gap-2 justify-center mb-4 max-w-2xl">
+     <div id="word-teamo" class="word-badge px-4 py-2 rounded-full bg-white text-red-900 font-bold text-xs shadow-md">
+      TE AMO <span class="check-word ml-1 opacity-0">✓</span>
+     </div>
+     <div id="word-iloveyou" class="word-badge px-4 py-2 rounded-full bg-white text-red-900 font-bold text-xs shadow-md">
+      I LOVE YOU <span class="check-word ml-1 opacity-0">✓</span>
+     </div>
+     <div id="word-besos" class="word-badge px-4 py-2 rounded-full bg-white text-red-900 font-bold text-xs shadow-md">
+      BESOS <span class="check-word ml-1 opacity-0">✓</span>
+     </div>
+     <div id="word-abrazos" class="word-badge px-4 py-2 rounded-full bg-white text-red-900 font-bold text-xs shadow-md">
+      ABRAZOS <span class="check-word ml-1 opacity-0">✓</span>
+     </div>
+     <div id="word-amor" class="word-badge px-4 py-2 rounded-full bg-white text-red-900 font-bold text-xs shadow-md">
+      AMOR <span class="check-word ml-1 opacity-0">✓</span>
+     </div>
+    </div>
+   </div>
+
+   <div id="message-page" class="min-h-full flex flex-col items-center justify-center p-4 py-8 relative z-10 hidden">
+    <div id="confetti-container"></div>
+    <div class="text-center max-w-lg fade-in-up">
+     <div class="text-7xl mb-6 heart-beat">❤️</div>
+     <h2 id="message-title" class="text-4xl md:text-5xl font-dancing shimmer-text mb-8" style="text-shadow: 0 0 10px rgba(255, 255, 255, 0.8), 0 0 20px rgba(255, 255, 255, 0.4);">¡Ganastes bebitoo!</h2>
+     <div class="bg-white/95 backdrop-blur-sm rounded-3xl p-6 md:p-8 shadow-2xl mb-8">
+      <p id="message-content" class="text-lg text-gray-800 leading-relaxed whitespace-pre-line">hola amor, llevaba tiempo que no me expresaba de esta forma contigo, y la verdad es que mi amor por ti cada día incrementa que bueno, adoro lo increíble que eres para mi. Mi niño, sin duda me haces explotar de felicidad, sabes siempre me gusta sorprenderte de cualquier forma, y eso es lo que mas me cautiva de ti, tu forma tan delicada de tratarme, tan atenta y sobre todo lo tan inteligente y gracioso que sueles ser.
+
+Es evidente que mi amor por ti es tan grande que siempre quiero demostrártelo de todas las formas posibles, y bueno espero que este regalito virtual no esa la excepción; se que te gusta la sopa de letras, y bueno como eres tan bueno en eso (o en realidad en cualquier cosa que te propongas hacer), se me ocurrió hacerlo de esta manera bastante interactiva para que te divirtieras al respecto, y sabes, adoro ver tu sonrisa y mas que yo sea la causante de esas radiantes emociones.
+
+tengo que admitir que desde que me pediste que fuera tu novia otra vez, he visto nuestra relación renacer, luego de esas cenizas llamadas "pasado", y sabes eso me hace darme cuenta de lo tanto que tuvimos que pasar para darnos cuenta que nuestro amor es más fuerte que cualquier fuerza que exista. Y desde ese momento me he sentido mas estable y feliz al respecto contigo, y bueno, espero que tu también sientas lo mismo y que esto no cambie, porque me gusta el rumbo que esta llevando nuestra relación ahora.
+
+Quizás repita en esta carta detalles que ya te he comentado antes, pero es que bebe no existen palabras suficientes que puedan describir de mil formas, el amor que me haces sentir. Te hablo en serio, no sabes lo tan importante que eres para mi , que yo sin ti, siento que no puedo funcionar, así de importante eres, y bueno creo que igual lo has notado jajajaj.
+
+Hoy es 14 de febrero, un día donde podemos recordar de forma mas seguida el amor que sentimos por el otro, y quiero aprovecharlo a lo máximo contigo bebe, se que en otro san Valentín podremos disfrutarlo mas cerca, por ahora, me siento feliz y afortunada de tenerte presente en mi vida.
+
+cuéntame, ¿Qué te gustaria hacer hoy conmigo? , yo acepto cualquier plan con tal de tenerte aquí conmigo y que claramente la pasemos bien, aunque es innegable, porque es obvio que siempre la paso bien teniéndote.
+
+Cariño mio, haces later mi corazon de muchas formas, en serio, adoro lo tan lindo que te estas poniendo, mientras mas creces , mas riko te pones eeeh ﻿(‾ ⌣ ‾ ) jajajajaajajaja, aaaaay BASTAAAA NO PUEDO ACTUAR NORMAL CUANDO EXISTEEEEES TU, AAAY TE RE CONTRA AMO MI BEBEBITOOOO AHSHAJSHHANGHAH, yo te termino de criar (⸝⸝⸝╸w╺⸝⸝⸝)♡
+
+HAAHAJHSJSAHJ muy formal arriba pero ya me desateee por ti ñejejejeje.
+
+por cierto, lamento si no te mande buenos dias, es que me levante literal limpiando la casa ajjajaja y termine hace rato para bañarme y luego estar escribiendo esta carta que estas leyendo justo ahora AAAAH, hola juansito lindoooooooooooo del futuro uwuwuwu.
+
+En fin, te dedico una cancioncitaaaaa que me gusta muchooooo, te la dejo por aqui, solo toca el link y yap ( ˆ𐃷ˆ )</p>
+<p>
+<a href="https://youtu.be/ezoAXKk-Dw8?si=ewROKgR6VWthF88-" target="_blank">🎵 https://youtu.be/ezoAXKk-Dw8?si=ewROKgR6VWthF88-</a>
+<hr>
+<p>antes de terminar con esta carta solo quiero decirte una vez mas que gracias por existir. Me haces sentir más valiosa al respecto, porque antes de conocerte, no quería vivir, pero ahora , quiero vivir para estar de vuelta contigo en tus brazos, demostrándonos todo el amor que tenemos por el otro. 我爱你 ♡ 
+ 
+  TE AMOOOO CON TODAS MIS FUERZAAAS, QUIERO REVENTARTE ESA CARITA DE PUROOOS BESHITOOOS MIO AHHAHAH MUAKKKK!!!!
+</p>
+     </div>
+     <p id="message-signature" class="text-2xl font-dancing text-white drop-shadow-lg"> att: jhenny ❤️</p>
+   
+    </div>
+   </div>
+  </div>
+
+  <script>
+    // El resto del script permanece igual para mantener la funcionalidad
+    const GRID_SIZE = 12;
+    const WORDS_TO_FIND = [
+      { word: 'TEAMO', display: 'TE AMO', positions: [] },
+      { word: 'ILOVEYOU', display: 'I LOVE YOU', positions: [] },
+      { word: 'BESOS', display: 'BESOS', positions: [] },
+      { word: 'ABRAZOS', display: 'ABRAZOS', positions: [] },
+      { word: 'AMOR', display: 'AMOR', positions: [] }
+    ];
+
+    let grid = [];
+    let selectedCells = [];
+    let foundWords = new Set();
+    let isSelecting = false;
+
+    function initializeGrid() {
+      grid = Array(GRID_SIZE).fill(null).map(() => Array(GRID_SIZE).fill(''));
+      WORDS_TO_FIND.forEach((w, i) => placeWord(w.word, i));
+      const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      for (let i = 0; i < GRID_SIZE; i++) {
+        for (let j = 0; j < GRID_SIZE; j++) {
+          if (grid[i][j] === '') grid[i][j] = letters[Math.floor(Math.random() * letters.length)];
+        }
+      }
+      renderGrid();
+    }
+
+    function placeWord(word, index) {
+      const directions = [{dr:0, dc:1}, {dr:1, dc:0}, {dr:1, dc:1}];
+      let placed = false;
+      let safety = 0;
+      while (!placed && safety < 100) {
+        const dir = directions[Math.floor(Math.random() * directions.length)];
+        const r = Math.floor(Math.random() * (GRID_SIZE - (dir.dr * word.length)));
+        const c = Math.floor(Math.random() * (GRID_SIZE - (dir.dc * word.length)));
+        let can = true;
+        for (let i=0; i<word.length; i++) {
+          if (grid[r+dir.dr*i][c+dir.dc*i] !== '' && grid[r+dir.dr*i][c+dir.dc*i] !== word[i]) { can = false; break; }
+        }
+        if (can) {
+          WORDS_TO_FIND[index].positions = [];
+          for (let i=0; i<word.length; i++) {
+            grid[r+dir.dr*i][c+dir.dc*i] = word[i];
+            WORDS_TO_FIND[index].positions.push({row: r+dir.dr*i, col: c+dir.dc*i});
+          }
+          placed = true;
+        }
+        safety++;
+      }
+    }
+
+    function renderGrid() {
+      const container = document.getElementById('word-grid');
+      container.innerHTML = '';
+      container.style.gridTemplateColumns = `repeat(${GRID_SIZE}, minmax(0, 1fr))`;
+      for (let i = 0; i < GRID_SIZE; i++) {
+        for (let j = 0; j < GRID_SIZE; j++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell w-7 h-7 md:w-9 md:h-9 flex items-center justify-center rounded-md font-bold text-xs md:text-sm cursor-pointer border border-red-50';
+          cell.textContent = grid[i][j];
+          cell.dataset.row = i;
+          cell.dataset.col = j;
+          cell.addEventListener('mousedown', () => startSelection(i, j));
+          cell.addEventListener('mouseenter', () => continueSelection(i, j));
+          cell.addEventListener('touchstart', (e) => { e.preventDefault(); startSelection(i, j); });
+          cell.addEventListener('touchmove', (e) => {
+            const touch = e.touches[0];
+            const el = document.elementFromPoint(touch.clientX, touch.clientY);
+            if (el && el.dataset.row) continueSelection(parseInt(el.dataset.row), parseInt(el.dataset.col));
+          });
+          container.appendChild(cell);
+        }
+      }
+      document.addEventListener('mouseup', endSelection);
+      document.addEventListener('touchend', endSelection);
+    }
+
+    function startSelection(r, c) { isSelecting = true; selectedCells = [{r, c}]; updateStyles(); }
+    function continueSelection(r, c) {
+      if (!isSelecting) return;
+      const last = selectedCells[selectedCells.length-1];
+      if (last.r === r && last.c === c) return;
+      if (Math.abs(r-last.r) <= 1 && Math.abs(c-last.c) <= 1) {
+        selectedCells.push({r, c});
+        updateStyles();
+      }
+    }
+
+    function endSelection() {
+      if (!isSelecting) return;
+      isSelecting = false;
+      const word = selectedCells.map(cell => grid[cell.r][cell.c]).join('');
+      WORDS_TO_FIND.forEach(w => {
+        if (word === w.word && !foundWords.has(w.word)) {
+          foundWords.add(w.word);
+          const badge = document.getElementById('word-' + w.word.toLowerCase());
+          badge.classList.replace('text-red-900', 'text-green-800');
+          badge.classList.add('bg-green-100');
+          badge.querySelector('.check-word').style.opacity = '1';
+        }
+      });
+      if (foundWords.size === WORDS_TO_FIND.length) setTimeout(showMessagePage, 600);
+      selectedCells = [];
+      updateStyles();
+    }
+
+    function updateStyles() {
+      document.querySelectorAll('.cell').forEach(cell => {
+        const r = parseInt(cell.dataset.row);
+        const c = parseInt(cell.dataset.col);
+        cell.classList.remove('selected', 'found');
+        if (selectedCells.some(s => s.r === r && s.c === c)) cell.classList.add('selected');
+        WORDS_TO_FIND.forEach(w => {
+          if (foundWords.has(w.word) && w.positions.some(p => p.row === r && p.col === c)) cell.classList.add('found');
+        });
+      });
+    }
+
+    function showMessagePage() {
+      document.getElementById('puzzle-page').classList.add('hidden');
+      document.getElementById('message-page').classList.remove('hidden');
+      createConfetti();
+    }
+
+    function createConfetti() {
+      const container = document.getElementById('confetti-container');
+      for (let i = 0; i < 50; i++) {
+        const c = document.createElement('div');
+        c.className = 'confetti-piece';
+        c.style.left = Math.random() * 100 + '%';
+        c.style.backgroundColor = ['#991b1b', '#ef4444', '#fca5a5'][Math.floor(Math.random()*3)];
+        c.style.animationDelay = Math.random() * 2 + 's';
+        container.appendChild(c);
+      }
+    }
+
+    function resetPuzzle() {
+      foundWords.clear();
+      document.querySelectorAll('.word-badge').forEach(b => {
+        b.classList.remove('bg-green-100', 'text-green-800');
+        b.classList.add('text-red-900');
+        b.querySelector('.check-word').style.opacity = '0';
+      });
+      document.getElementById('message-page').classList.add('hidden');
+      document.getElementById('puzzle-page').classList.remove('hidden');
+      initializeGrid();
+    }
+
+    initializeGrid();
+  </script>
+ </body>
+</html>
